@@ -1,7 +1,15 @@
 import { joinRoom } from 'https://esm.run/trystero@0.27.0';
 
 const $ = id => document.getElementById(id);
-const APP_ID = 'peerclinic-scheduled-consult-v3';
+const APP_ID = 'peerclinic-scheduled-consult-v4';
+const RTC_CONFIG = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' }
+  ],
+  iceCandidatePoolSize: 10
+};
 let appointments = [];
 let doctor = '';
 let doctorId = '';
@@ -114,44 +122,101 @@ async function startConsult(r,name,code,patient,waiting=false){
 }
 
 async function connect(name,fromWaiting){
+  let connected=false;
+  let timeoutId=null;
   try{
     const roomId=norm(currentCode);
     const password=`pc-${roomId}-secure`;
-    room=joinRoom({appId:APP_ID,password},roomId);
 
-    room.onError(err=>{console.error('Trystero error',err);setStatus(`● Connection error: ${err?.message||err?.code||'WebRTC failed'}`)});
+    room=joinRoom({
+      appId:APP_ID,
+      password,
+      maxUsers:2,
+      rtcConfig:RTC_CONFIG,
+      identity:'none'
+    },roomId);
+
+    room.onError(err=>{
+      console.error('PeerClinic room error',err);
+      const code=err?.code||'';
+      if(code==='room-full') setStatus('● Consultation room already has two participants');
+      else if(code==='peer-connect-failed') setStatus('● P2P connection failed · network may require TURN');
+      else if(code==='relay-failed') setStatus('● Signaling relay unavailable · retrying may help');
+      else setStatus(`● Connection error: ${err?.message||code||'WebRTC failed'}`);
+    });
 
     room.onPeerJoin(async ({userId,peerId})=>{
-      console.log('Peer joined',userId,peerId);
-      setStatus('● Participant found · negotiating video…');
-      try{if(stream) await room.addStream(stream,{target:userId,metadata:{type:'webcam',role}})}catch(e){console.error('target stream',e)}
+      console.log('Peer connected', {userId,peerId});
+      setStatus('● Participant found · establishing secure video…');
+      try{
+        if(stream) await room.addStream(stream,{target:userId,metadata:{type:'webcam',role}});
+      }catch(e){console.error('Targeted media publish failed',e)}
     },{replay:true});
 
-    room.onPeerLeave(()=>{setStatus('● Participant left');$('remotePlaceholder').classList.remove('hidden');$('remoteVideo').srcObject=null});
+    room.onUserJoin(async ({userId})=>{
+      console.log('User joined',userId);
+      setStatus('● Participant found · negotiating WebRTC…');
+      try{
+        if(stream) await room.addStream(stream,{target:userId,metadata:{type:'webcam',role}});
+      }catch(e){console.error('User media publish failed',e)}
+    },{replay:true});
 
-    room.onPeerStream(async (remoteStream,{userId,metadata})=>{
-      console.log('Remote stream',userId,metadata);
+    room.onPeerLeave(()=>{
+      connected=false;
+      setStatus('● Participant left the consultation');
+      $('remotePlaceholder').classList.remove('hidden');
+      $('remoteVideo').srcObject=null;
+    });
+
+    room.onPeerStream(async (remoteStream,{userId,peerId,metadata})=>{
+      console.log('Remote media received',{userId,peerId,metadata,tracks:remoteStream.getTracks().map(t=>t.kind)});
+      connected=true;
+      if(timeoutId) clearTimeout(timeoutId);
       $('remoteVideo').srcObject=remoteStream;
-      await $('remoteVideo').play().catch(()=>{});
+      $('remoteVideo').muted=false;
+      await $('remoteVideo').play().catch(err=>console.warn('Remote autoplay blocked',err));
       $('remotePlaceholder').classList.add('hidden');
-      if(fromWaiting){show('call');$('localVideo').srcObject=stream;await $('localVideo').play().catch(()=>{})}
+      if(fromWaiting){
+        show('call');
+        $('localVideo').srcObject=stream;
+        $('localVideo').muted=true;
+        await $('localVideo').play().catch(()=>{});
+      }
       setStatus('● Secure P2P video connected');
     },{replay:true});
 
     chat=room.makeAction('chat');
-    chat.onMessage((m)=>acceptMessage(m));
+    chat.onMessage(m=>acceptMessage(m));
 
     await room.ready;
-    const me=await room.getSelf(); console.log('Room ready',roomId,me);
+    const me=await room.getSelf();
+    console.log('PeerClinic room ready',{roomId,...me});
+
     $('callCode').textContent=currentCode;
     $('callPatient').textContent=role==='doctor'?`Consulting ${currentPatient}`:'Consultation with your doctor';
-    if(!fromWaiting){$('localVideo').srcObject=stream;await $('localVideo').play().catch(()=>{})}
+    if(!fromWaiting){
+      $('localVideo').srcObject=stream;
+      $('localVideo').muted=true;
+      await $('localVideo').play().catch(()=>{});
+    }
 
+    // Publish once for current/future participants. The join callbacks above
+    // publish again to the newly discovered user, which is intentional and idempotent.
     await room.addStream(stream,{metadata:{type:'webcam',role}});
-    setStatus(role==='patient'?'● Waiting for doctor to join…':'● Waiting for patient to join…');
-  }catch(e){console.error('connect failed',e);setStatus(`● Could not join room: ${e?.message||e}`)}
-}
+    setStatus(role==='patient'?'● Room ready · waiting for doctor…':'● Room ready · waiting for patient…');
 
+    timeoutId=setTimeout(()=>{
+      if(!connected && room){
+        const peerCount=Object.keys(room.getPeers?.()||{}).length;
+        if(peerCount===0) setStatus('● Still searching for participant · verify both devices use the same code and latest site');
+        else setStatus('● Participant found but video is blocked · this network may require a TURN relay');
+      }
+    },15000);
+  }catch(e){
+    console.error('PeerClinic connect failed',e);
+    setStatus(`● Could not join consultation: ${e?.message||e}`);
+  }
+}
 function acceptMessage(m){if(!m||seen.has(m.id))return;seen.add(m.id);messages.push(m);const d=document.createElement('div');d.className='msg';const t=document.createElement('div');t.textContent=safe(m.text);const s=document.createElement('small');s.textContent=safe(m.name);d.append(t,s);$('messages').append(d);$('messages').scrollTop=$('messages').scrollHeight}
 $('chatForm').onsubmit=async e=>{e.preventDefault();const text=safe($('chatInput').value.trim());if(!text||!chat)return;const m={id:`${Date.now()}-${++lamport}-${crypto.randomUUID()}`,text,name:role==='doctor'?doctor:safe($('patientName').value)};acceptMessage(m);try{await chat.send(m)}catch(err){console.error('chat send',err)}$('chatInput').value=''};
 $('micBtn').onclick=()=>{const t=stream?.getAudioTracks()[0];if(t){t.enabled=!t.enabled;$('micBtn').innerHTML=t.enabled?'🎙<span>Mute</span>':'🔇<span>Unmute</span>'}};
