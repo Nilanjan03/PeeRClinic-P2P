@@ -2,8 +2,10 @@ import { joinRoom } from 'https://esm.run/trystero@0.27.0';
 
 const $ = id => document.getElementById(id);
 const APP_ID = 'peerclinic-scheduled-consult-v3';
-let appointments = JSON.parse(localStorage.getItem('pc_appointments') || '[]');
-let doctor = localStorage.getItem('pc_doctor') || '';
+let appointments = [];
+let doctor = '';
+let doctorId = '';
+let doctorSession = false;
 let room = null, stream = null, chat = null, role = '', currentCode = '', currentPatient = '';
 let messages = [], lamport = 0;
 const seen = new Set();
@@ -17,7 +19,18 @@ const norm = s => safe(s).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^PC/,'
 const full = s => `PC-${norm(s)}`;
 function randomCode(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint32Array(6);crypto.getRandomValues(a);return 'PC-'+[...a].map(n=>chars[n%chars.length]).join('')}
 function inviteURL(code){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('join',full(code));return u.toString()}
-function save(){localStorage.setItem('pc_appointments',JSON.stringify(appointments))}
+const ACCOUNTS_KEY='pc_doctor_accounts_v2', SESSION_KEY='pc_active_doctor_v2';
+function getAccounts(){try{return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)||'{}')}catch{return {}}}
+function normalizeDoctorName(name){return safe(name).trim().replace(/\s+/g,' ').toLowerCase()}
+async function sha256(text){const data=new TextEncoder().encode(text);const digest=await crypto.subtle.digest('SHA-256',data);return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function accountIdFor(name){return (await sha256('peerclinic-doctor:'+normalizeDoctorName(name))).slice(0,24)}
+function appointmentKey(id=doctorId){return `pc_appointments_${id}`}
+function loadAppointments(){if(!doctorId){appointments=[];return}try{appointments=JSON.parse(localStorage.getItem(appointmentKey())||'[]')}catch{appointments=[]}}
+function save(){if(doctorId)localStorage.setItem(appointmentKey(),JSON.stringify(appointments))}
+function saveSession(){if(doctorId)localStorage.setItem(SESSION_KEY,doctorId)}
+function clearSession(){localStorage.removeItem(SESSION_KEY)}
+function activateDoctor(id, account, remember){doctorId=id;doctor=account.name;doctorSession=!!remember;loadAppointments();if(remember)saveSession();else clearSession();$('docName').textContent=doctor;show('dashboard');renderQueue()}
+
 function setStatus(text){ if(role==='patient' && !$('waiting').classList.contains('hidden')) $('waitStatus').textContent=text; $('callStatus').textContent=text; }
 
 function renderQueue(){
@@ -36,11 +49,46 @@ function renderQueue(){
   $('doneCount').textContent=appointments.filter(a=>a.status==='Completed').length;
 }
 
-$('doctorPortal').onclick=()=>doctor?(show('dashboard'),$('docName').textContent=doctor,renderQueue()):show('login');
+$('doctorPortal').onclick=()=>{
+  if(doctor && doctorId && doctorSession){ show('dashboard'); $('docName').textContent=doctor; renderQueue(); }
+  else { $('loginName').value=doctor; show('login'); }
+};
 $('patientPortal').onclick=()=>show('patientJoin');
 document.querySelectorAll('.backHome').forEach(b=>b.onclick=()=>show('landing'));
-$('loginBtn').onclick=()=>{const n=safe($('loginName').value.trim());if(!n)return alert('Enter doctor name.');doctor=n;localStorage.setItem('pc_doctor',doctor);$('docName').textContent=doctor;show('dashboard');renderQueue()};
-$('logout').onclick=()=>{localStorage.removeItem('pc_doctor');doctor='';show('landing')};
+
+$('createDoctorBtn').onclick=async()=>{
+  const n=safe($('loginName').value.trim());
+  const pin=$('loginPin').value.trim();
+  if(!n)return alert('Enter the doctor name for the new account.');
+  if(pin.length<4)return alert('Create a PIN with at least 4 characters.');
+  const id=await accountIdFor(n), accounts=getAccounts();
+  if(accounts[id])return alert('A doctor account with this name already exists on this device. Use Login instead.');
+  const salt=crypto.randomUUID();
+  accounts[id]={name:n,salt,pinHash:await sha256(`${salt}:${pin}`),createdAt:new Date().toISOString()};
+  localStorage.setItem(ACCOUNTS_KEY,JSON.stringify(accounts));
+  $('loginPin').value='';
+  activateDoctor(id,accounts[id],$('rememberDoctor').checked);
+};
+
+$('loginBtn').onclick=async()=>{
+  const n=safe($('loginName').value.trim());
+  const pin=$('loginPin').value.trim();
+  if(!n)return alert('Enter doctor name.');
+  if(!pin)return alert('Enter your portal PIN.');
+  const id=await accountIdFor(n), accounts=getAccounts(), account=accounts[id];
+  if(!account)return alert('Doctor account not found on this device. Click “Create New Doctor Account” first.');
+  const candidate=await sha256(`${account.salt}:${pin}`);
+  if(candidate!==account.pinHash)return alert('Incorrect PIN for this doctor account.');
+  $('loginPin').value='';
+  activateDoctor(id,account,$('rememberDoctor').checked);
+};
+
+$('logout').onclick=()=>{
+  clearSession();
+  doctor=''; doctorId=''; doctorSession=false; appointments=[];
+  $('loginName').value=''; $('loginPin').value='';
+  show('landing');
+};
 function modal(on){$('scheduleModal').classList.toggle('hidden',!on)}
 $('newAppt').onclick=()=>modal(true); $('newApptSide').onclick=()=>modal(true); $('closeModal').onclick=()=>modal(false);
 $('scheduleForm').onsubmit=e=>{e.preventDefault();appointments.push({id:crypto.randomUUID(),name:safe($('apptName').value),phone:safe($('apptPhone').value),date:$('apptDate').value,time:$('apptTime').value,reason:safe($('apptReason').value),code:randomCode(),status:'Scheduled'});save();e.target.reset();modal(false);renderQueue()};
@@ -119,4 +167,16 @@ $('endBtn').onclick=endCall; $('waitLeave').onclick=endCall;
 window.addEventListener('beforeunload',()=>{try{room?.leave()}catch{}});
 
 const p=new URLSearchParams(location.search),incoming=p.get('join');
-if(incoming){$('patientCode').value=full(incoming);show('patientJoin')}else show('landing');
+if(incoming){
+  $('patientCode').value=full(incoming);
+  show('patientJoin');
+}else{
+  const savedId=localStorage.getItem(SESSION_KEY), accounts=getAccounts(), account=savedId?accounts[savedId]:null;
+  if(account){
+    doctorId=savedId; doctor=account.name; doctorSession=true; loadAppointments();
+    $('docName').textContent=doctor; show('dashboard'); renderQueue();
+  }else{
+    if(savedId)clearSession();
+    show('landing');
+  }
+}
