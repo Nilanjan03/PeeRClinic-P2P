@@ -1,205 +1,91 @@
-# PeerClinic - Decentralised Doctor-Patient Video Consultation
+# PeerClinic - Scheduled Doctor-Patient P2P Video Consultation
 
 ## Project Overview
-PeerClinic is a simple decentralised web application for one-to-one online consultation between a doctor and a patient. Both users open the same static website, enter the same consultation room and password, and communicate through a direct WebRTC connection.
+PeerClinic is a decentralised browser-based telemedicine prototype for scheduled online doctor-patient consultations. A doctor logs into the frontend portal, schedules patients, and receives a separate private joining code and invitation link for every appointment. The doctor can copy the invitation or open a pre-filled WhatsApp message. The patient opens the link (or manually enters the code), enters the waiting room, enables camera/microphone, and joins the doctor for a direct WebRTC consultation. When the consultation is complete, the doctor ends the meeting and the appointment is marked Completed.
 
-The project follows the assignment requirement that user data must not be stored or forwarded by an application server or central database. GitHub Pages is used only to host the static HTML, CSS and JavaScript. Trystero uses public relays for initial peer discovery/signaling; after connection, consultation chat and media travel through WebRTC between the browsers.
+> Assignment design: the portal does not use an application database/server to store or forward consultation messages/media. Doctor login and appointment queue are demonstration features stored in the doctor's browser using localStorage. WebRTC/Trystero is used for peer discovery and direct browser-to-browser consultation communication.
 
-## Team Members and Roles
-
+## Members and Contributions
 | Member | Role / Contribution |
 |---|---|
-| **Nilanjan Das** | Frontend & P2P Integration - designed the doctor-patient consultation interface, integrated room joining, WebRTC video/audio controls, consultation chat, invite-link flow, and helped test the application on different browser/device sessions. |
-| **Aryan Kumar** | Decentralised Data & Reliability - worked on chat synchronization, local browser history, duplicate-message prevention, Lamport ordering, room/password handling, and testing reconnect/late-join behavior. |
-| **Member 3 - add name & SAP ID** | Testing & Documentation - add the actual work and commits completed by this member. |
-| **Member 4 - add name & SAP ID** | UI/Deployment - add the actual work and commits completed by this member. |
+| **Nilanjan Das** | Frontend design and doctor dashboard; appointment scheduling and patient queue; unique consultation code/link generation; WhatsApp invitation workflow; integration and testing of the doctor consultation flow. |
+| **Aryan Kumar** | WebRTC/Trystero P2P consultation logic; patient waiting-room and joining flow; camera/microphone and chat controls; peer connection handling; testing patient-side consultation and P2P communication. |
 
-> Important: The assignment requires every member to make commits. Replace the two placeholders with the actual group members and describe only work they really committed.
 
-## Live Link
-`https://<your-github-username>.github.io/P2P_App/submissions/<group-name>/`
+## Main Workflow
+1. Doctor opens PeerClinic and enters the Doctor Portal.
+2. Doctor signs in using the frontend demonstration login.
+3. Doctor selects **Schedule Patient** and enters patient name, WhatsApp number, date, time, and consultation reason.
+4. PeerClinic generates a unique code such as `PC-7K4M9Q` and a patient invitation URL.
+5. The appointment appears in the doctor's consultation queue with its own code and actions.
+6. Doctor uses **Copy invite** or **WhatsApp** to send the patient the joining information.
+7. Patient opens the link or enters the joining code manually.
+8. Patient enters their name and reaches the waiting room. Camera and microphone permission is requested.
+9. Doctor clicks **Start** for that patient. Both browsers join the same private P2P room.
+10. WebRTC carries video/audio directly between the browsers. The consultation also includes a small P2P text chat.
+11. Doctor clicks **End consultation**. The appointment is marked **Completed** in the local doctor queue.
 
-Replace this placeholder after GitHub Pages deployment.
+## How to Run
+The project is static and can be hosted on GitHub Pages. Upload `index.html`, `style.css`, and `app.js` to the group's submission folder and enable GitHub Pages.
 
-## What the App Does
-1. Doctor and patient open PeerClinic on two devices or browsers.
-2. They select their role and enter their name.
-3. Both enter the same hard-to-guess consultation room and password.
-4. The public relay helps the browsers discover each other.
-5. WebRTC establishes the peer-to-peer connection.
-6. Doctor and patient can communicate using live video/audio and text chat.
-7. Chat history is kept locally in the user's browser rather than in a central database.
-8. Either user can leave the consultation and close the direct connection.
+Live link: **https://nilanjan03.github.io/PeeRClinic-P2P/**
 
-## How to Use
-1. Open the deployed PeerClinic GitHub Pages link on the doctor's device.
-2. Select **Doctor**, enter a name, room code and password, then click **Join Consultation**.
-3. Copy the invite link and share it with the patient. Share the password separately.
-4. On the patient's device, open the link, select **Patient**, enter a name and the same password, and join.
-5. Allow camera and microphone permission on both devices.
-6. Wait until the status shows that the peer/video connection is established.
-7. Use **Mute Mic**, **Turn Camera Off**, and the consultation chat as needed.
-8. Click **Leave** when the consultation is finished.
+For testing, open the deployed HTTPS link on two devices. On one device use Doctor Portal and create an appointment. On the second device open the generated patient link. Allow camera and microphone access on both devices.
 
-## P2P Architecture
+## Libraries and Services
+- **WebRTC** - browser real-time audio/video and peer communication.
+- **Trystero 0.26.0** - serverless WebRTC peer discovery/signaling through public relays.
+- **Browser MediaDevices API (`getUserMedia`)** - camera and microphone access.
+- **localStorage** - doctor profile and appointment queue on the doctor's own browser only.
+- **GitHub Pages** - static hosting.
+- **WhatsApp URL sharing** - opens a pre-filled patient invitation; PeerClinic itself does not send WhatsApp messages.
 
-```text
-        GitHub Pages
-     (serves static files)
-             |
-     Doctor Browser       Patient Browser
-             \             /
-              \ Signaling /
-               Public Relay
-                    |
-        discovery information only
+## Decentralised Problems Addressed
+### 1. Data lost on refresh
+The doctor's appointment queue is stored in localStorage, so scheduled appointments remain after refreshing that same browser.
 
-After discovery:
+### 2. Strangers in the room
+Each appointment receives a randomly generated six-character consultation code. The code is also used to derive the private Trystero room password, making accidental room collisions harder.
 
-     Doctor Browser <=================> Patient Browser
-              WebRTC P2P video/audio/chat
-```
+### 3. Malicious text input
+User-entered text is sanitized/limited and chat content is inserted using DOM text nodes/textContent instead of rendering peer-supplied HTML.
 
-The relay is an introducer. It is not the application backend and does not store the consultation chat. WebRTC connections are encrypted by default.
+### 4. Peers cannot find each other without an application server
+Trystero uses public signaling infrastructure to introduce the two browsers. After the WebRTC connection is established, consultation media/data is exchanged peer-to-peer.
 
-## Technologies, Libraries and Services Used
-- **HTML5** - page structure.
-- **CSS3** - responsive user interface.
-- **JavaScript (ES Modules)** - application logic.
-- **WebRTC** - direct browser-to-browser audio/video and data transport.
-- **Trystero 0.26.0** - serverless WebRTC peer discovery and room/actions abstraction.
-- **Public Trystero/Nostr relays** - signaling/peer discovery only.
-- **Browser localStorage** - small local consultation chat history and basic preferences.
-- **GitHub Pages** - static application hosting.
+### 5. Sharing room names is error-prone
+Every appointment has a generated invitation URL containing the consultation code. The doctor can copy the complete invitation or open a pre-filled WhatsApp message.
 
-No application server or central database is required.
+## Problems Faced During Development
+### Problem 1 - Patient and doctor were joining different rooms
+**Why:** Formatting differences such as `PC-ABC123` versus `ABC123` can produce mismatched room names.  
+**Tried:** Passing the visible code directly to the P2P library.  
+**Final solution:** Normalize every code to the same six-character room identifier before joining.
 
-## Decentralised Problems Solved
+### Problem 2 - Camera preview did not appear
+**Why:** Browser camera/microphone permission can be blocked, and media APIs require a secure context on deployed sites.  
+**Tried:** Starting the video only after another peer connected.  
+**Final solution:** Request `getUserMedia()` when the participant enters the consultation/waiting room, show a local preview immediately, and deploy through HTTPS on GitHub Pages.
 
-### 1. Late joiners see no history
-**Why it happens:** A message sent before the second peer connects is normally missed.
+### Problem 3 - Patient invitation was difficult to type
+**Why:** Manually copying room identifiers is error-prone.  
+**Tried:** Displaying only a room code.  
+**Final solution:** Generate both a short joining code and URL query parameter, plus Copy Invite and WhatsApp actions.
 
-**Our solution:** Each browser keeps recent chat history locally. When a peer joins, the existing peer sends its recent history directly to the new peer through a dedicated `history` P2P action.
+### Problem 4 - A server-based appointment system would violate the assignment rule
+**Why:** A normal login/database/backend would centrally store patient data.  
+**Tried:** An earlier Node/WebSocket-style design.  
+**Final solution:** Keep the assignment prototype static: demonstration login and appointments stay in the doctor's localStorage, while consultation communication uses WebRTC P2P.
 
-### 2. Data lost on refresh
-**Why it happens:** JavaScript memory is cleared when the page refreshes.
+### Problem 5 - Doctor needed to know which consultation was completed
+**Why:** With several patients, a single generic room does not represent a real consultation queue.  
+**Tried:** Reusing one room for every patient.  
+**Final solution:** Generate a separate room code/link for each scheduled appointment and maintain Scheduled / Ready / Completed status locally.
 
-**Our solution:** Recent chat messages are saved in browser `localStorage` using a room-specific key. After refresh, that device can restore its locally stored history. No central database is used.
+### Problem 6 - Remote video can take time to appear
+**Why:** Peer discovery and WebRTC negotiation are asynchronous and network-dependent.  
+**Tried:** Showing an empty video panel.  
+**Final solution:** Add explicit Waiting, Participant connected, and Secure P2P video connected states so users can see connection progress.
 
-### 3. Messages in the wrong order
-**Why it happens:** Device clocks can differ and two users can send messages at nearly the same time.
-
-**Our solution:** Messages contain a Lamport-style logical counter. The UI sorts messages by logical counter and then message ID for a deterministic order.
-
-### 4. Duplicate messages
-**Why it happens:** History synchronization or reconnection can cause the same message to be received more than once.
-
-**Our solution:** Every message receives a unique ID. A `seen` set records processed IDs and ignores a message if its ID has already been handled.
-
-### 5. Strangers in the room
-**Why it happens:** Simple room names can be guessed.
-
-**Our solution:** PeerClinic expects a hard-to-guess consultation room plus a shared room password. Trystero uses the password while establishing the room connection. Invite links contain the room but not the password.
-
-### 6. Malicious text input
-**Why it happens:** A peer could attempt to send HTML/script content or an extremely large text payload.
-
-**Our solution:** Inputs have length limits, incoming text is bounded, and messages are displayed with DOM `textContent` rather than `innerHTML`, preventing received text from being interpreted as executable HTML.
-
-## Problems We Actually Faced While Building
-
-### Problem 1 - Original design depended on a Node.js server
-**Why it happened:** The first prototype used a Node/WebSocket backend for appointments and signaling, which is a common design for video applications but did not match this assignment's no-application-server rule.
-
-**What we tried:** We first kept the backend and simplified only the frontend.
-
-**Final solution:** We redesigned PeerClinic as a static GitHub Pages application and used Trystero for serverless peer discovery, removing the application backend/database dependency.
-
-### Problem 2 - Connecting two browsers without knowing each other's address
-**Why it happened:** Browsers need signaling information before a WebRTC connection can start.
-
-**What we tried:** Direct browser logic alone cannot discover an unknown peer over the internet.
-
-**Final solution:** We used Trystero public relays only for initial discovery/signaling. Once connected, the consultation communication uses WebRTC peer-to-peer.
-
-### Problem 3 - A patient joining later missed earlier chat
-**Why it happened:** P2P messages are delivered only to peers that are connected at that time.
-
-**What we tried:** Initially, chat was displayed only from live messages.
-
-**Final solution:** We added local history plus a `history` synchronization action that sends recent messages directly when a new peer joins.
-
-### Problem 4 - History sync could display the same message twice
-**Why it happened:** A message could arrive live and later appear again inside synchronized history.
-
-**What we tried:** Rendering every received object caused repeated messages.
-
-**Final solution:** We assigned unique IDs and track already-seen IDs before adding messages to the interface.
-
-### Problem 5 - Timestamp ordering was unreliable
-**Why it happened:** Doctor and patient devices may have different clock times.
-
-**What we tried:** Sorting only by `Date.now()` could produce inconsistent ordering.
-
-**Final solution:** We used a Lamport-style logical counter and a stable message-ID tie breaker.
-
-### Problem 6 - Unsafe chat content
-**Why it happened:** Peer input cannot automatically be trusted just because the connection is P2P.
-
-**What we tried:** Normal string rendering can become unsafe if HTML is inserted directly.
-
-**Final solution:** Messages are length-limited and rendered with `textContent`; HTML received from another peer is shown as plain text instead of being executed.
-
-## Privacy and Security Notes
-- Consultation media is transported using WebRTC.
-- The application does not intentionally upload consultation chat to a central application database.
-- Use a different hard-to-guess room and password for each consultation.
-- Do not put the password in the invite URL.
-- Local chat history remains on each participating browser until its site data is cleared.
-- This is an academic demonstration project, not a production medical system.
-
-## Folder Structure
-```text
-PeerClinic/
-|-- index.html
-|-- style.css
-|-- app.js
-`-- README.md
-```
-
-## GitHub Pages Deployment
-1. Put these files inside `submissions/<group-name>/` in the assignment repository fork.
-2. Each group member should commit their own contribution using their own GitHub account.
-3. Push the commits to the fork.
-4. Enable GitHub Pages from the `main` branch/root.
-5. Test the live URL using two different devices.
-6. Update the **Live Link** section and add screenshots to this README before submission.
-7. Open the required pull request to the teacher's repository.
-
-## Screenshots
-Add real screenshots after deploying and testing on two devices:
-
-- `screenshots/join-page.png` - doctor/patient join screen.
-- `screenshots/doctor-patient-call.png` - active P2P video consultation.
-- `screenshots/chat-sync.png` - consultation chat/history demonstration.
-
-## Assignment Compliance Checklist
-- [x] Original application idea: doctor-patient P2P consultation.
-- [x] Direct WebRTC communication between peers.
-- [x] No application server/database stores or forwards consultation chat.
-- [x] Static files suitable for GitHub Pages.
-- [x] Public relay used only for peer discovery/signaling.
-- [x] At least four decentralised-system problems addressed (six documented above).
-- [x] Libraries/services credited.
-- [x] Five or more development problems documented with cause, attempt and final solution.
-- [ ] Replace Member 3 and Member 4 placeholders.
-- [ ] Ensure every member has visible Git commits.
-- [ ] Add final GitHub Pages live link.
-- [ ] Add real screenshots from the deployed application.
-- [ ] Test the final site between two different devices/networks.
-
-## Credits / References
-- Assignment and concept notes provided by Yogesh Rathia / Yogesh Ram Rathia, School of Computer Science, UPES.
-- Trystero: serverless WebRTC library by dmotz.
-- WebRTC API documentation: MDN Web Docs.
-- GitHub Pages documentation.
+## Privacy and Assignment Scope
+This is an academic P2P prototype, not a production medical-record system. Do not use real sensitive medical information. A production telemedicine system would require secure authentication, access control, compliant patient-data storage, auditing, TURN infrastructure, consent handling, and other healthcare/security controls beyond this assignment.
