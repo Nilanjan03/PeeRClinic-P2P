@@ -842,3 +842,41 @@ footer {
         grid-template-columns: 1fr
     }
 }
+
+/* Saved doctor session */
+.rememberRow {
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rememberRow input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--blue);
+}
+
+.accountCreate { margin-top: 10px; }
+
+/* ===== PeerClinic Medical UI Refresh ===== */
+body{background:linear-gradient(180deg,#f7fbff 0,#f4f8fc 46%,#f7fafc 100%);background-attachment:fixed}
+.top{height:76px;padding:0 clamp(20px,6vw,88px);position:relative;z-index:5;box-shadow:0 1px 0 #dfeaf4,0 10px 35px rgba(31,83,128,.04)}
+.brand{font-size:23px;font-weight:850;letter-spacing:-.4px}.brand span{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#1769e0,#0aa89e);box-shadow:0 8px 20px rgba(23,105,224,.22)}
+.secure{background:#eff9f6;color:#187b70;border:1px solid #d8f0ea;padding:8px 12px;border-radius:999px;font-weight:700}
+.hero{min-height:calc(100vh - 124px);padding-top:70px;position:relative}.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;z-index:-1;filter:blur(2px)}.hero:before{width:330px;height:330px;background:radial-gradient(circle,#dff3ff 0,rgba(223,243,255,0) 70%);left:-120px;top:20px}.hero:after{width:360px;height:360px;background:radial-gradient(circle,#def8f0 0,rgba(222,248,240,0) 70%);right:-130px;bottom:0}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;background:#eef5ff;border:1px solid #dceafe;padding:7px 10px;border-radius:999px;letter-spacing:1.2px}.eyebrow:before{content:"✚";font-size:11px}
+h1{font-size:clamp(44px,5vw,64px);max-width:720px}.hero>div>p{font-size:18px}.heroBtns{margin-top:32px}.primary,.secondary{min-height:46px;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}.primary{background:linear-gradient(135deg,#1769e0,#1260ce);box-shadow:0 10px 24px rgba(23,105,224,.22)}.secondary{box-shadow:0 5px 15px rgba(30,64,100,.05)}
+@media(hover:hover){.primary:hover,.secondary:hover,.mini:hover{transform:translateY(-2px)}.primary:hover{box-shadow:0 14px 28px rgba(23,105,224,.28)}}
+.trust span{background:#fff;border:1px solid #e5edf5;padding:8px 11px;border-radius:999px;box-shadow:0 5px 14px rgba(27,63,98,.04)}
+.heroCard{position:relative;padding:25px;border-radius:26px;box-shadow:0 28px 80px rgba(23,61,107,.13)}.heroCard:before{content:"LIVE CLINIC";position:absolute;right:22px;top:-14px;background:#0aa89e;color:#fff;font-size:10px;font-weight:900;letter-spacing:1.2px;padding:7px 10px;border-radius:999px;box-shadow:0 7px 16px rgba(10,168,158,.22)}.mockHead{align-items:center}.mockHead span{font-weight:800;color:#173c66}.mockPatient{border-radius:13px;transition:background .18s ease}.mockPatient:hover{background:#f7fbff}.mockPatient i{width:48px;height:48px;display:grid;place-items:center;border-radius:12px;background:#eef5ff;color:#1769e0;font-size:13px}
+.centerCard{width:min(500px,92vw);margin:48px auto;padding:42px;border:1px solid #e4edf6;box-shadow:0 25px 75px rgba(23,61,107,.13);position:relative;overflow:hidden}.centerCard:before{content:"";position:absolute;width:170px;height:170px;border-radius:50%;right:-80px;top:-90px;background:radial-gradient(circle,#dff4ff,rgba(223,244,255,0))}.centerCard .icon{width:66px;height:66px;display:grid;place-items:center;margin:0 auto 15px;border-radius:20px;background:linear-gradient(145deg,#edf6ff,#e9faf6);font-size:31px;border:1px solid #dcecf4}.centerCard h2{font-size:29px;margin:8px 0}.centerCard>p{line-height:1.55}.centerCard label:not(.rememberRow){color:#34516c}.centerCard input{transition:border-color .18s,box-shadow .18s,background .18s}.centerCard input:hover{background:#fff}.rememberRow{flex-direction:row;align-items:center;background:#f6f9fc;border:1px solid #e6edf4;padding:11px 12px;border-radius:10px;font-weight:650;color:#4d667d}.rememberRow input{width:18px;height:18px;accent-color:#1769e0}.accountCreate{margin-top:10px}.note{background:#f7fafc;border:1px solid #e7eef5;border-radius:10px;padding:10px 12px}
+.dashboard{background:linear-gradient(135deg,#f5f9fd,#f8fbfd)}.dashboard aside{background:linear-gradient(180deg,#09264d 0,#0b315d 100%);box-shadow:10px 0 30px rgba(8,38,77,.06)}.avatar{background:linear-gradient(135deg,#2878e5,#0aa89e);box-shadow:0 8px 20px rgba(0,0,0,.12)}.nav{transition:background .18s,transform .18s}.nav.active{box-shadow:inset 3px 0 #59dbc4}.sideInfo{border:1px solid #ffffff12}.dashMain{padding-top:40px}.dashTitle{background:#fff;border:1px solid #e5edf5;padding:24px 26px;border-radius:18px;box-shadow:0 12px 34px rgba(23,61,107,.06)}.dashTitle h2{letter-spacing:-.7px}.stats div{position:relative;overflow:hidden;box-shadow:0 9px 24px rgba(23,61,107,.05);transition:transform .18s ease}.stats div:before{content:"";position:absolute;width:7px;left:0;top:0;bottom:0;background:#1769e0}.stats div:nth-child(2):before{background:#e4a62d}.stats div:nth-child(3):before{background:#0aa89e}@media(hover:hover){.stats div:hover{transform:translateY(-3px)}}.patientRow{box-shadow:0 8px 22px rgba(23,61,107,.045);transition:transform .18s,box-shadow .18s}.patientRow:hover{transform:translateY(-2px);box-shadow:0 13px 30px rgba(23,61,107,.08)}.time b{color:#1769e0}.mini.start{box-shadow:0 6px 14px rgba(23,105,224,.18)}
+.modal{backdrop-filter:blur(5px)}.modalCard{border:1px solid #e1ebf4;box-shadow:0 28px 80px rgba(7,25,45,.22)}
+.waitingCard{border-top:4px solid #0aa89e}.pulse{box-shadow:0 0 0 8px rgba(10,168,158,.07)}.preview{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}.status{font-weight:700}.codeBox{border:1px dashed #cbdced}
+.callTop{background:#0a1b2c}.videoStage{background:radial-gradient(circle at center,#102c46,#071522)}.local{box-shadow:0 12px 32px rgba(0,0,0,.35)}.controls button{backdrop-filter:blur(8px);transition:transform .18s,background .18s}.controls button:hover{transform:translateY(-2px)}.chat h3:before{content:"✚ ";color:#0aa89e}
+footer{background:#fff;color:#6f8498}
+@media(max-width:850px){.hero{min-height:auto}.centerCard{margin:28px auto;padding:30px 24px}.dashTitle{padding:20px}.secure{display:none}.heroBtns{flex-wrap:wrap}}
+@media(max-width:520px){.top{height:68px;padding:0 16px}.brand{font-size:20px}.hero{padding:40px 18px}.heroBtns>*{width:100%}.trust{gap:8px}.stats{grid-template-columns:1fr}.dashTitle{display:block}.dashTitle .primary{width:100%;margin-top:18px}.centerCard{width:94vw}.waitingCard{padding:26px 18px}.codeBox{margin:18px 0}}
