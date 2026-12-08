@@ -28,7 +28,7 @@ PeerClinic is a decentralised browser-based telemedicine prototype for scheduled
 ## How to Run
 The project is static and can be hosted on GitHub Pages. Upload `index.html`, `style.css`, and `app.js` to the group's submission folder and enable GitHub Pages.
 
-Live link: **https://nilanjan03.github.io/PeeRClinic-P2P/**
+Live link: ** https://nilanjan03.github.io/PeeRClinic-P2P/ **
 
 For testing, open the deployed HTTPS link on two devices. On one device use Doctor Portal and create an appointment. On the second device open the generated patient link. Allow camera and microphone access on both devices.
 
@@ -89,3 +89,6 @@ Every appointment has a generated invitation URL containing the consultation cod
 
 ## Privacy and Assignment Scope
 This is an academic P2P prototype, not a production medical-record system. Do not use real sensitive medical information. A production telemedicine system would require secure authentication, access control, compliant patient-data storage, auditing, TURN infrastructure, consent handling, and other healthcare/security controls beyond this assignment.
+
+## Mobile + PC support
+This build includes responsive layouts for phones, tablets, laptops and desktop browsers. Video elements use inline playback, controls are touch-friendly, and the same consultation code can be used across phone-to-PC, phone-to-phone and PC-to-PC sessions. Camera/microphone access still requires HTTPS and browser permission. Network environments that block direct WebRTC may require TURN infrastructure.
