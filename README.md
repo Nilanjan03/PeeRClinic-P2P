@@ -6,7 +6,7 @@ PeerClinic is a decentralised browser-based telemedicine prototype for scheduled
 > Assignment design: the portal does not use an application database/server to store or forward consultation messages/media. Doctor login and appointment queue are demonstration features stored in the doctor's browser using localStorage. WebRTC/Trystero is used for peer discovery and direct browser-to-browser consultation communication.
 
 ## Members and Contributions
-| Member | Role / Contribution |
+| Member | Role / Contribution | 
 |---|---|
 | **Nilanjan Das** | Frontend design and doctor dashboard; appointment scheduling and patient queue; unique consultation code/link generation; WhatsApp invitation workflow; integration and testing of the doctor consultation flow. |
 | **Aryan Kumar** | WebRTC/Trystero P2P consultation logic; patient waiting-room and joining flow; camera/microphone and chat controls; peer connection handling; testing patient-side consultation and P2P communication. |
